@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#C2461F">
+<title>차량 유류대 입력 — Logicwon</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<style>
+  * { box-sizing: border-box; }
+  :root { --bg:#F7F6F2; --sheet:#fff; --ink:#1C1C1E; --muted:#6B6E76; --line:#E3E0D8; --line-strong:#C9C4BA; --accent:#E85A2C; --accent-strong:#C2461F; --ok:#2E7D5B; --ok-soft:#E5F3EC; --warn:#B8371A; --warn-soft:#FBE7E1; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#161618; --sheet:#1F1F22; --ink:#F2F1EE; --muted:#A3A39E; --line:#34343A; --line-strong:#4A4A50; --accent:#FF6A3D; --accent-strong:#FF6A3D; --ok:#5FC596; --ok-soft:#183528; --warn:#F0966C; --warn-soft:#3A2218; } }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", system-ui, sans-serif; word-break: keep-all; overflow-wrap: anywhere; }
+  header { position: sticky; top: 0; z-index: 5; background: var(--accent-strong); color: #fff; padding: 10px 14px calc(10px); padding-top: max(10px, env(safe-area-inset-top)); display: flex; align-items: center; gap: 10px; }
+  header h1 { font-size: 17px; margin: 0; flex: 1; }
+  header button { font: inherit; font-size: 14px; color: #fff; background: transparent; border: 1px solid rgba(255,255,255,.6); border-radius: 8px; padding: 4px 10px; min-height: 34px; }
+  main { max-width: 560px; margin: 0 auto; padding: 14px 14px 90px; }
+  .card { background: var(--sheet); border: 1px solid var(--line); border-radius: 14px; padding: 14px; margin: 0 0 12px; }
+  h2 { font-size: 16px; margin: 0 0 8px; }
+  .muted { color: var(--muted); font-size: 14px; }
+  .btn { font: inherit; padding: 10px 16px; border-radius: 10px; border: 1px solid var(--line-strong); background: var(--sheet); color: inherit; min-height: 46px; cursor: pointer; }
+  .btn.primary { background: var(--accent-strong); border-color: var(--accent-strong); color: #fff; font-weight: 700; }
+  .btn.big { width: 100%; font-size: 18px; min-height: 56px; }
+  .btn.danger { color: var(--warn); border-color: var(--warn); }
+  .btn:disabled { opacity: .5; }
+  .btn:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  label { display: block; font-weight: 700; font-size: 14px; margin: 12px 0 4px; }
+  input, select, textarea { font: inherit; font-size: 17px; width: 100%; padding: 10px 12px; border: 1px solid var(--line-strong); border-radius: 10px; background: var(--sheet); color: inherit; min-height: 46px; }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .row2 label { margin-top: 12px; }
+  .msg { margin: 8px 0 0; font-weight: 700; }
+  .msg.err { color: var(--warn); } .msg.ok { color: var(--ok); }
+  .warnbox { background: var(--warn-soft); border-left: 4px solid var(--warn); border-radius: 8px; padding: 9px 12px; margin: 8px 0; font-size: 14px; }
+  .okbox { background: var(--ok-soft); border-left: 4px solid var(--ok); border-radius: 8px; padding: 9px 12px; margin: 8px 0; font-size: 14px; }
+  .car { display: flex; gap: 12px; align-items: center; width: 100%; text-align: left; font: inherit; color: inherit; background: var(--sheet); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; margin: 6px 0; min-height: 60px; cursor: pointer; }
+  .car[aria-pressed="true"] { border: 2px solid var(--accent-strong); }
+  .plate { font: 700 18px/1.2 Consolas, "D2Coding", monospace; border: 2px solid var(--ink); border-radius: 6px; padding: 3px 8px; white-space: nowrap; }
+  .chip { display: inline-block; font-size: 12px; border-radius: 99px; padding: 1px 8px; background: var(--line); margin-right: 4px; }
+  .sw { display: inline-block; width: 12px; height: 12px; border-radius: 50%; border: 1px solid var(--line-strong); vertical-align: -1px; margin-right: 3px; }
+  .list .it { border-top: 1px solid var(--line); padding: 10px 0; display: flex; gap: 10px; align-items: flex-start; }
+  .list .it:first-child { border-top: 0; }
+  .st { font-size: 12px; font-weight: 700; border-radius: 99px; padding: 2px 9px; white-space: nowrap; }
+  .st.wait { background: var(--line); } .st.new { background: #E8EEF9; color: #2B4C8C; } .st.ok { background: var(--ok-soft); color: var(--ok); } .st.done { background: var(--ok); color: #fff; } .st.rej { background: var(--warn-soft); color: var(--warn); }
+  #edWrap { position: fixed; inset: 0; z-index: 20; background: #000; display: flex; flex-direction: column; }
+  #edWrap[hidden] { display: none; }
+  #edBar { display: flex; gap: 6px; flex-wrap: wrap; padding: 8px; background: #111; padding-top: max(8px, env(safe-area-inset-top)); }
+  #edBar .btn { min-height: 42px; padding: 6px 12px; background: #2a2a2e; color: #fff; border-color: #555; }
+  #edBar .btn.primary { background: var(--accent-strong); border-color: var(--accent-strong); }
+  #edHelp { color: #fff; font-size: 14px; padding: 6px 10px; background: #111; }
+  #edStage { flex: 1; overflow: auto; display: flex; align-items: center; justify-content: center; touch-action: none; }
+  #edCanvas { max-width: 100%; max-height: 100%; touch-action: none; }
+  #photoPrev { display: block; max-width: 100%; max-height: 260px; border-radius: 8px; margin-top: 8px; border: 1px solid var(--line); }
+  .hidden { display: none !important; }
+  footer { text-align: center; color: var(--muted); font-size: 12px; margin-top: 18px; }
+</style>
+</head>
+<body>
+<header>
+  <h1 id="tTitle">차량 유류대 입력</h1>
+  <button type="button" id="langBtn">English</button>
+</header>
+<main>
+  <section class="card" id="noLink" hidden>
+    <h2 id="tNoLinkT"></h2>
+    <p id="tNoLinkD"></p>
+    <ol id="tNoLinkL"></ol>
+    <p class="msg err" id="noLinkMsg" role="alert"></p>
+  </section>
+
+  <div id="home" hidden>
+    <section class="card">
+      <p class="muted" id="whoLine"></p>
+      <button type="button" class="btn primary big" id="newBtn"></button>
+    </section>
+    <section class="card">
+      <h2 id="tMine"></h2>
+      <div class="list" id="mineList"></div>
+      <p class="muted" id="mineNote"></p>
+    </section>
+  </div>
+
+  <div id="form" hidden>
+    <section class="card">
+      <h2 id="tCar"></h2>
+      <input type="search" id="carQ" autocomplete="off" inputmode="text" aria-describedby="carQN">
+      <p class="muted" id="carQN"></p>
+      <div id="carList"></div>
+    </section>
+    <section class="card">
+      <label for="fDate" id="lDate"></label>
+      <input type="date" id="fDate" required>
+      <label for="fOdo" id="lOdo"></label>
+      <input type="number" id="fOdo" inputmode="numeric" min="0" step="1" required>
+      <p class="muted" id="odoHint"></p>
+      <div class="row2">
+        <div><label for="fQty" id="lQty"></label><input type="number" id="fQty" inputmode="decimal" min="0" step="0.001" required></div>
+        <div><label for="fPpu" id="lPpu"></label><input type="number" id="fPpu" inputmode="decimal" min="0" step="0.001"></div>
+      </div>
+      <label for="fAmt" id="lAmt"></label>
+      <input type="number" id="fAmt" inputmode="decimal" min="0" step="0.01" required>
+      <p class="muted" id="calcHint"></p>
+      <label for="fPay" id="lPay"></label>
+      <select id="fPay"></select>
+      <label for="fStn" id="lStn"></label>
+      <input type="text" id="fStn" maxlength="60" autocomplete="off">
+      <label for="fMemo" id="lMemo"></label>
+      <textarea id="fMemo" maxlength="200" rows="2"></textarea>
+    </section>
+    <section class="card">
+      <h2 id="tPhoto"></h2>
+      <p class="muted" id="tPhotoD"></p>
+      <input type="file" id="fFile" accept="image/*" capture="environment" class="hidden">
+      <button type="button" class="btn" id="photoBtn"></button>
+      <button type="button" class="btn hidden" id="reMaskBtn"></button>
+      <img id="photoPrev" alt="" hidden>
+      <p class="muted" id="photoState"></p>
+    </section>
+    <p class="msg err" id="formMsg" role="alert"></p>
+    <div class="row2">
+      <button type="button" class="btn" id="cancelBtn"></button>
+      <button type="button" class="btn primary" id="sendBtn"></button>
+    </div>
+  </div>
+  <footer id="foot"></footer>
+</main>
+
+<div id="edWrap" hidden role="dialog" aria-modal="true" aria-labelledby="edHelp">
+  <div id="edBar">
+    <button type="button" class="btn" id="edUndo"></button>
+    <button type="button" class="btn" id="edClear"></button>
+    <button type="button" class="btn" id="edRot"></button>
+    <button type="button" class="btn" id="edCancel"></button>
+    <button type="button" class="btn primary" id="edDone"></button>
+  </div>
+  <div id="edHelp"></div>
+  <div id="edStage"><canvas id="edCanvas"></canvas></div>
+</div>
+
+<script src="../config.js"></script>
+<script>
+/* 차량 유류대 입력 (휴대폰 화면) 0.1.0 — Logicwon Workspace 1.114.0 (결정 194) 과 짝.
+   저장소는 회의실 예약과 같은 Firebase (config.js 의 MR_CONFIG). 자료 모양 (/fuel 아래)
+     cfg                    {v: JSON 글자}   담당자 화면(Workspace)이 올리는 차량 대장 · 설정 (모두 읽기, 담당자만 쓰기)
+     in/<uid>/<eid>         주유 기록 한 건 (본인만 쓰고 읽음, 담당자는 읽고 지움)
+     ph/<uid>/<eid>         영수증 사진 "data:image/jpeg;base64,…" (가린 뒤 다시 그린 그림 — 원본 · 위치 정보 없음)
+     st/<uid>/<eid>         처리 상태 {s, why, at} (담당자가 씀, 본인이 읽음)
+   Workspace 가 가져가면 in · ph 는 바로 지워집니다. Firebase SDK 없이 fetch 만 씀. */
+(function () {
+  "use strict";
+  var VER = "0.1.0";
+  var CFG = window.MR_CONFIG || null;
+  var DB = CFG ? String(CFG.databaseURL || "").replace(/\/+$/, "") : "";
+  var AUTH_URL = (CFG && CFG.authURL) || "https://identitytoolkit.googleapis.com/v1";
+  var TOKEN_URL = (CFG && CFG.tokenURL) || "https://securetoken.googleapis.com/v1";
+  var $ = function (id) { return document.getElementById(id); };
+  function load(k) { try { return JSON.parse(localStorage.getItem(k) || "null"); } catch (e) { return null; } }
+  function save(k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+  var lang = load("fuel.lang") || ((navigator.language || "").toLowerCase().indexOf("ko") === 0 ? "ko" : "en");
+  var tx = function (ko, en) { return lang === "en" ? en : ko; };
+  var auth = load("fuel.auth");     // {idToken, refreshToken, exp, at}
+  var me = load("fuel.me");         // {id, uid, name, until}
+  var C = null;                     // 차량 대장 · 설정 (cfg)
+  var F = { car: "", eid: "", photo: "", masked: false, hadPhoto: false, editing: null };
+  var T0 = (/[#&]t=([A-Za-z0-9_\-]+\.[A-Za-z0-9_\-]+\.[A-Za-z0-9_\-]+)/.exec(location.hash) || [])[1] || "";
+  if (T0) { try { history.replaceState(null, "", location.pathname + location.search); } catch (e) { location.hash = ""; } }
+  function fail(status, msg) { var e = new Error(msg || ("HTTP " + status)); e.status = status; return e; }
+
+  /* ---------- 통신 (회의실 예약 인터넷 판과 같은 방식) ---------- */
+  async function http(method, url, body, kind) {
+    var ctl = ("AbortController" in window) ? new AbortController() : null, timer = setTimeout(function () { if (ctl) ctl.abort(); }, 30000);
+    var opt = { method: method, cache: "no-store", credentials: "omit", referrerPolicy: "no-referrer", signal: ctl ? ctl.signal : undefined };
+    if (body !== undefined) {
+      opt.body = kind === "form" ? body : JSON.stringify(body);
+      if (kind !== "plain") opt.headers = { "Content-Type": kind === "form" ? "application/x-www-form-urlencoded" : "application/json" };
+    }
+    var r;
+    try { r = await fetch(url, opt); } catch (e) { clearTimeout(timer); throw fail(0, tx("인터넷 연결을 확인하세요.", "Check the internet connection.")); }
+    clearTimeout(timer);
+    var j = null; try { j = await r.json(); } catch (e) {}
+    return { status: r.status, json: j };
+  }
+  function claims(t) {
+    try { var p = String(t).split(".")[1].replace(/-/g, "+").replace(/_/g, "/"); while (p.length % 4) p += "="; return JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(p), function (c) { return c.charCodeAt(0); }))) || {}; } catch (e) { return {}; }
+  }
+  function keep(a) {
+    a.at = Date.now(); auth = a; save("fuel.auth", a);
+    var c = claims(a.idToken), uid = String(c.user_id || c.sub || ""), m = /^ws:(\d+)$/.exec(uid);
+    me = { id: m ? +m[1] : 0, uid: uid, name: String(c.n || ""), until: +c.until || 0 };
+    save("fuel.me", me);
+  }
+  async function link(tok) {
+    var u = AUTH_URL + "/accounts:signInWithCustomToken?key=" + encodeURIComponent(CFG.apiKey), body = { token: tok, returnSecureToken: true }, r;
+    try { r = await http("POST", u, body); } catch (e) { r = await http("POST", u, body, "plain"); }
+    if (r.status !== 200 || !r.json || !r.json.idToken) throw fail(r.status || 500, tx("연결 표가 만료되었거나 맞지 않습니다. Workspace 에서 QR 을 다시 띄우세요.", "The link has expired or is not valid. Show the QR code in Workspace again."));
+    var c = claims(r.json.idToken);
+    if (c.ws !== 1 || c.fu !== "d") throw fail(400, tx("유류대 입력용 연결 표가 아닙니다.", "This is not a fuel-log link."));
+    keep({ idToken: r.json.idToken, refreshToken: r.json.refreshToken, exp: Date.now() + (+r.json.expiresIn || 3600) * 1000 });
+  }
+  function lost() { auth = null; me = null; save("fuel.auth", null); save("fuel.me", null); }
+  var busy = null;
+  function token(force) {
+    if (busy) return busy;
+    if (!auth) return Promise.reject(fail(401, tx("연결되지 않았습니다.", "Not linked.")));
+    if (!force && Date.now() < auth.exp - 300000) return Promise.resolve(auth.idToken);
+    busy = (async function () {
+      var r = await http("POST", TOKEN_URL + "/token?key=" + encodeURIComponent(CFG.apiKey), "grant_type=refresh_token&refresh_token=" + encodeURIComponent(auth.refreshToken), "form");
+      if (r.status !== 200 || !r.json || !r.json.id_token) { if (r.status) { lost(); show(); } throw fail(r.status || 0, tx("연결이 끊겼습니다. Workspace 에서 다시 연결하세요.", "The link is gone. Link again from Workspace.")); }
+      keep({ idToken: r.json.id_token, refreshToken: r.json.refresh_token || auth.refreshToken, exp: Date.now() + (+r.json.expires_in || 3600) * 1000 });
+      return auth.idToken;
+    })();
+    return busy.then(function (v) { busy = null; return v; }, function (e) { busy = null; throw e; });
+  }
+  var viaPost = false;
+  async function send(method, url, body) {
+    if (method === "GET") return http("GET", url);
+    var alt = function () { return http("POST", url + "&x-http-method-override=" + method, body, "plain"); }, r;
+    if (viaPost) { r = await alt(); if (r.status === 200 || r.status === 401 || r.status === 403) return r; viaPost = false; }
+    try { return await http(method, url, body); } catch (e) { if (e.status !== 0) throw e; }
+    r = await alt(); viaPost = true; return r;
+  }
+  async function db(method, path, body, again) {
+    var r = await send(method, DB + "/fuel" + path + ".json?auth=" + encodeURIComponent(await token()), body);
+    if ((r.status === 401 || r.status === 403) && !again) { await token(true); return db(method, path, body, true); }
+    if (r.status === 401 || r.status === 403) {
+      if (me && me.until && Date.now() > me.until) { lost(); show(); throw fail(401, tx("연결 기간이 끝났습니다. Workspace 에서 다시 연결하세요.", "The link period is over. Link again from Workspace.")); }
+      throw fail(r.status, tx("저장소가 거절했습니다 (Firebase 규칙이 최신인지 담당자에게 확인하세요).", "The database refused (ask the manager whether the Firebase rules are up to date)."));
+    }
+    if (r.status !== 200) throw fail(r.status, tx("저장소 오류", "Database error") + " (HTTP " + r.status + ")");
+    return r.json;
+  }
+
+  /* ---------- 화면 글자 ---------- */
+  var U = function () { var u = (C && C.u) || { vol: "gal", dist: "mi" }; return u; };
+  var cur = function () { return (C && C.cur) || ""; };
+  function texts() {
+    document.documentElement.lang = lang;
+    document.title = tx("차량 유류대 입력 — Logicwon", "Fuel log — Logicwon");
+    $("tTitle").textContent = tx("차량 유류대 입력", "Fuel log");
+    $("langBtn").textContent = lang === "en" ? "한국어" : "English";
+    $("tNoLinkT").textContent = tx("이 휴대폰이 아직 연결되지 않았습니다", "This phone is not linked yet");
+    $("tNoLinkD").textContent = tx("Workspace 계정으로 한 번 연결하면, 그 뒤로는 이 주소만 열면 됩니다.", "Link it once with your Workspace account; after that, just open this address.");
+    var L = $("tNoLinkL"); L.textContent = "";
+    [tx("회사 PC 에서 Workspace → [툴] → [차량 유류대 관리]를 엽니다.", "On an office PC, open Workspace → Tools → Vehicle Fuel Log."),
+     tx("[내 폰 연결] → [QR 보이기]를 누릅니다.", "Press Link my phone → Show QR code."),
+     tx("이 휴대폰 카메라로 QR 을 찍으면 연결됩니다. 홈 화면에 추가해 두면 앱처럼 쓸 수 있습니다.", "Scan the QR code with this phone's camera. Add the page to the home screen to use it like an app.")
+    ].forEach(function (t) { var li = document.createElement("li"); li.textContent = t; L.appendChild(li); });
+    $("newBtn").textContent = tx("+ 주유 기록 입력", "+ Add a fill-up");
+    $("tMine").textContent = tx("내 기록 (최근)", "My recent records");
+    $("mineNote").textContent = tx("담당자가 가져가기 전(대기)에는 고치거나 지울 수 있습니다. 가져간 뒤에는 이 휴대폰 · 인터넷에서 영수증 사진이 지워집니다.",
+      "You can edit or delete a record until the manager collects it (Waiting). After that the receipt photo is removed from the internet.");
+    $("tCar").textContent = tx("차량", "Vehicle");
+    $("carQ").placeholder = tx("번호판 몇 글자 (예: 7KX)", "Part of the plate (e.g. 7KX)");
+    $("carQN").textContent = tx("번호판으로 찾고, 모델 · 색깔을 보고 맞는 차를 누르세요.", "Search by plate, check the model and color, then tap the right car.");
+    $("lDate").textContent = tx("주유 날짜", "Date");
+    $("lOdo").textContent = tx("주행계 (" + U().dist + ")", "Odometer (" + U().dist + ")");
+    $("lQty").textContent = tx("주유량 (" + U().vol + ")", "Fuel (" + U().vol + ")");
+    $("lPpu").textContent = tx("단가 (선택)", "Price per " + U().vol + " (optional)");
+    $("lAmt").textContent = tx("금액" + (cur() ? " (" + cur() + ")" : ""), "Amount" + (cur() ? " (" + cur() + ")" : ""));
+    $("lPay").textContent = tx("결제 방법", "Paid with");
+    $("lStn").textContent = tx("주유소 (선택)", "Station (optional)");
+    $("lMemo").textContent = tx("메모 (선택)", "Note (optional)");
+    $("tPhoto").textContent = tx("영수증 사진", "Receipt photo");
+    $("tPhotoD").textContent = tx("찍은 뒤 카드번호 · 이름 부분을 손가락으로 끌어 검은 상자로 가리세요. 가린 그림만 올라갑니다.",
+      "After taking it, drag over the card number and name to cover them with black boxes. Only the covered image is uploaded.");
+    $("photoBtn").textContent = F.photo ? tx("다시 찍기", "Retake") : tx("영수증 찍기", "Take receipt photo");
+    $("reMaskBtn").textContent = tx("가리기 다시", "Cover again");
+    $("cancelBtn").textContent = tx("취소", "Cancel");
+    $("sendBtn").textContent = F.editing ? tx("고친 것 보내기", "Send changes") : tx("보내기", "Send");
+    $("edUndo").textContent = tx("되돌리기", "Undo");
+    $("edClear").textContent = tx("모두 지우기", "Clear");
+    $("edRot").textContent = tx("돌리기", "Rotate");
+    $("edCancel").textContent = tx("취소", "Cancel");
+    $("edDone").textContent = tx("이대로 사용", "Use this");
+    $("edHelp").textContent = tx("카드번호 · 이름을 손가락으로 끌어 검게 가리세요.", "Drag over the card number and name to black them out.");
+    $("foot").textContent = "Logicwon fuel log v" + VER;
+    if (me) $("whoLine").textContent = tx(me.name + " 님으로 연결됨", "Linked as " + me.name) + (me.until ? tx(" · " + new Date(me.until).toLocaleDateString() + " 까지", " · until " + new Date(me.until).toLocaleDateString()) : "");
+  }
+  $("langBtn").onclick = function () { lang = lang === "en" ? "ko" : "en"; save("fuel.lang", lang); texts(); if (!$("home").hidden) renderMine(); if (!$("form").hidden) renderCars(); };
+
+  /* ---------- 화면 전환 ---------- */
+  function show(which) {
+    var linked = !!(auth && me && (!me.until || Date.now() < me.until));
+    $("noLink").hidden = linked;
+    $("home").hidden = !linked || which === "form";
+    $("form").hidden = !linked || which !== "form";
+    texts();
+  }
+
+  /* ---------- 차량 대장 ---------- */
+  var norm = function (p) { return String(p || "").toUpperCase().replace(/[^0-9A-Z가-힣]/g, ""); };
+  function myCar(v) { return me && (v.main && v.main.id === me.id || v.sub && v.sub.id === me.id || (v.rid || []).indexOf(me.id) >= 0); }
+  function carCard(v) {
+    var b = document.createElement("button"); b.type = "button"; b.className = "car"; b.setAttribute("aria-pressed", F.car === v.id ? "true" : "false");
+    var p = document.createElement("span"); p.className = "plate"; p.textContent = v.plate; b.appendChild(p);
+    var t = document.createElement("span"); t.style.flex = "1";
+    var l1 = document.createElement("div"); l1.style.fontWeight = "700";
+    l1.textContent = [v.mk, v.md, v.yr].filter(Boolean).join(" ") || tx("(모델 없음)", "(no model)");
+    var l2 = document.createElement("div"); l2.className = "muted";
+    if (v.co) { var sw = document.createElement("span"); sw.className = "sw"; sw.style.background = colorCss(v.co); l2.appendChild(sw); l2.appendChild(document.createTextNode(v.co + "  ")); }
+    if (v.kd) { var ch = document.createElement("span"); ch.className = "chip"; ch.textContent = v.kd; l2.appendChild(ch); }
+    var ppl = [v.main ? tx("정 ", "Lead ") + v.main.name : "", v.sub ? tx("부 ", "Deputy ") + v.sub.name : ""].filter(Boolean).join(" / ");
+    if (ppl) l2.appendChild(document.createTextNode(ppl));
+    t.appendChild(l1); t.appendChild(l2); b.appendChild(t);
+    b.onclick = function () { F.car = v.id; try { var rc = (load("fuel.recent") || []).filter(function (x) { return x !== v.id; }); rc.unshift(v.id); save("fuel.recent", rc.slice(0, 5)); } catch (e) {} renderCars(); odoHint(); };
+    return b;
+  }
+  function colorCss(name) {
+    var n = String(name).toLowerCase(), M = { "흰": "#fff", white: "#fff", "검": "#111", black: "#111", "은": "#c0c0c0", silver: "#c0c0c0", "회": "#888", gray: "#888", grey: "#888",
+      "빨": "#c62828", red: "#c62828", "파": "#1e5bb8", blue: "#1e5bb8", "남": "#1a2a5a", navy: "#1a2a5a", "초": "#2e7d32", green: "#2e7d32", "노": "#f2c200", yellow: "#f2c200", "갈": "#6d4c41", brown: "#6d4c41", "베": "#d8c3a0", beige: "#d8c3a0", "주황": "#ef6c00", orange: "#ef6c00" };
+    for (var k in M) if (n.indexOf(k) >= 0) return M[k];
+    return "transparent";
+  }
+  function renderCars() {
+    var box = $("carList"); box.textContent = "";
+    var vs = (C && C.vs) || [], q = norm($("carQ").value);
+    if (!vs.length) { var p = document.createElement("p"); p.className = "warnbox"; p.textContent = tx("차량 대장이 아직 없습니다. 담당자에게 문의하세요.", "No vehicles are registered yet. Ask the manager."); box.appendChild(p); return; }
+    var picked = vs.filter(function (v) { return v.id === F.car; });
+    var list;
+    if (q) list = vs.filter(function (v) { return norm(v.plate).indexOf(q) >= 0 || norm([v.mk, v.md].join("")).indexOf(q) >= 0; });
+    else {
+      var rc = load("fuel.recent") || [], seen = {};
+      list = vs.filter(myCar).concat(rc.map(function (id) { return vs.filter(function (v) { return v.id === id; })[0]; }).filter(Boolean));
+      list = list.filter(function (v) { if (seen[v.id]) return false; seen[v.id] = 1; return true; });
+      if (!list.length) list = vs.filter(function (v) { return C.shared && v.kd === C.shared; }).slice(0, 8);
+    }
+    if (!q && picked.length && list.indexOf(picked[0]) < 0) list.unshift(picked[0]);
+    if (!list.length) { var e = document.createElement("p"); e.className = "muted"; e.textContent = q ? tx("맞는 차량이 없습니다.", "No matching vehicle.") : tx("번호판을 넣어 찾으세요.", "Type part of the plate."); box.appendChild(e); }
+    list.slice(0, 20).forEach(function (v) { box.appendChild(carCard(v)); });
+  }
+  $("carQ").addEventListener("input", renderCars);
+  function carOf(id) { return ((C && C.vs) || []).filter(function (v) { return v.id === id; })[0] || null; }
+  function odoHint() {
+    var v = carOf(F.car);
+    $("odoHint").textContent = v && v.lo ? tx("지난 기록: " + v.lo.toLocaleString() + " " + U().dist + " (" + v.ld + ")", "Last record: " + v.lo.toLocaleString() + " " + U().dist + " (" + v.ld + ")") : "";
+  }
+
+  /* ---------- 내 기록 ---------- */
+  var MINE = { inb: {}, st: {} };
+  async function loadAll() {
+    var r = await Promise.all([db("GET", "/cfg"), db("GET", "/in/" + me.uid), db("GET", "/st/" + me.uid)]);
+    try { C = r[0] && typeof r[0].v === "string" ? JSON.parse(r[0].v) : null; } catch (e) { C = null; }
+    MINE.inb = r[1] || {}; MINE.st = r[2] || {};
+  }
+  function stLabel(s) { return { wait: tx("대기", "Waiting"), new: tx("접수", "Received"), ok: tx("확인", "Checked"), done: tx("처리 완료", "Done"), rej: tx("반려", "Returned") }[s] || s; }
+  function renderMine() {
+    var box = $("mineList"); box.textContent = "";
+    var rows = [];
+    Object.keys(MINE.inb).forEach(function (k) { var x = MINE.inb[k]; if (x && typeof x === "object") rows.push({ eid: k, s: "wait", d: x.d, plate: x.plate, amt: x.amt, qty: x.qty, rec: x }); });
+    Object.keys(MINE.st).forEach(function (k) { var x = MINE.st[k]; if (x && typeof x === "object" && !MINE.inb[k]) rows.push({ eid: k, s: x.s, d: x.d, plate: x.p, amt: x.a, why: x.why }); });
+    rows.sort(function (a, b) { return String(b.d).localeCompare(String(a.d)); });
+    if (!rows.length) { var p = document.createElement("p"); p.className = "muted"; p.textContent = tx("아직 기록이 없습니다.", "No records yet."); box.appendChild(p); return; }
+    rows.slice(0, 40).forEach(function (r) {
+      var it = document.createElement("div"); it.className = "it";
+      var s = document.createElement("span"); s.className = "st " + r.s; s.textContent = stLabel(r.s); it.appendChild(s);
+      var t = document.createElement("div"); t.style.flex = "1";
+      t.textContent = (r.d || "") + " · " + (r.plate || "") + " · " + (r.amt != null ? cur() + Number(r.amt).toLocaleString() : "");
+      if (r.why) { var w = document.createElement("div"); w.className = "muted"; w.textContent = tx("반려 사유: ", "Reason: ") + r.why; t.appendChild(w); }
+      it.appendChild(t);
+      if (r.s === "wait") {
+        var e = document.createElement("button"); e.type = "button"; e.className = "btn"; e.textContent = tx("고치기", "Edit"); e.style.minHeight = "38px";
+        e.onclick = function () { openForm(r.eid, r.rec); };
+        it.appendChild(e);
+      }
+      box.appendChild(it);
+    });
+  }
+  async function home(msg) {
+    show("home");
+    $("mineList").textContent = tx("불러오는 중…", "Loading…");
+    try { await loadAll(); renderMine(); }
+    catch (e) { $("mineList").textContent = e.message; }
+    if (msg) { var o = document.createElement("p"); o.className = "okbox"; o.textContent = msg; $("mineList").parentNode.insertBefore(o, $("mineList")); setTimeout(function () { o.remove(); }, 6000); }
+  }
+
+  /* ---------- 입력 ---------- */
+  function newId() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
+  function today() { var d = new Date(), p = function (n) { return (n < 10 ? "0" : "") + n; }; return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate()); }
+  function openForm(eid, rec) {
+    F = { car: "", eid: eid || newId(), photo: "", masked: false, hadPhoto: !!(rec && rec.ph), editing: rec ? eid : null };
+    var rc = load("fuel.recent") || [];
+    F.car = rec ? rec.car : (rc[0] && carOf(rc[0]) ? rc[0] : ((C && C.vs || []).filter(myCar)[0] || {}).id || "");
+    $("carQ").value = "";
+    $("fDate").value = rec ? rec.d : today(); $("fDate").max = today();
+    $("fOdo").value = rec ? rec.odo : ""; $("fQty").value = rec ? rec.qty : ""; $("fPpu").value = rec && rec.ppu ? rec.ppu : ""; $("fAmt").value = rec ? rec.amt : "";
+    $("fStn").value = rec ? rec.stn || "" : ""; $("fMemo").value = rec ? rec.memo || "" : "";
+    var pays = (C && C.pays) || ["주유카드", "법인카드", "개인카드", "현금"], sel = $("fPay"); sel.textContent = "";
+    pays.forEach(function (p) { var o = document.createElement("option"); o.value = o.textContent = p; sel.appendChild(o); });
+    sel.value = rec ? rec.pay : (load("fuel.pay") || pays[0]);
+    $("photoPrev").hidden = true; $("photoPrev").removeAttribute("src"); $("reMaskBtn").classList.add("hidden");
+    $("photoState").textContent = F.hadPhoto ? tx("올려 둔 사진이 있습니다. 바꾸려면 다시 찍으세요.", "A photo is already uploaded. Retake to replace it.") : "";
+    $("formMsg").textContent = "";
+    show("form"); renderCars(); odoHint(); calc();
+    window.scrollTo(0, 0);
+  }
+  $("newBtn").onclick = function () { openForm(); };
+  $("cancelBtn").onclick = function () { home(); };
+  function calc() {
+    var q = +$("fQty").value, p = +$("fPpu").value, a = +$("fAmt").value;
+    var t = "";
+    if (q > 0 && p > 0) {
+      var c = Math.round(q * p * 100) / 100;
+      t = tx("주유량 × 단가 = ", "Fuel × price = ") + cur() + c.toLocaleString();
+      if (a > 0 && Math.abs(c - a) > Math.max(1, a * 0.03)) t += tx(" — 금액과 다릅니다. 다시 확인하세요.", " — differs from the amount. Please check.");
+    }
+    var v = carOf(F.car);
+    if (v && v.tk && q > v.tk * 1.05) t += (t ? " " : "") + tx("탱크 용량(" + v.tk + ")보다 많습니다.", "More than the tank holds (" + v.tk + ").");
+    $("calcHint").textContent = t;
+  }
+  ["fQty", "fPpu", "fAmt"].forEach(function (id) { $(id).addEventListener("input", calc); });
+
+  $("sendBtn").onclick = async function () {
+    var m = $("formMsg"); m.className = "msg err"; m.textContent = "";
+    var v = carOf(F.car);
+    var odo = +$("fOdo").value, qty = +$("fQty").value, amt = +$("fAmt").value, ppu = $("fPpu").value === "" ? null : +$("fPpu").value, d = $("fDate").value;
+    if (!v) { m.textContent = tx("차량을 고르세요.", "Choose a vehicle."); return; }
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || d > today()) { m.textContent = tx("날짜를 확인하세요.", "Check the date."); return; }
+    if (!(odo >= 0) || $("fOdo").value === "") { m.textContent = tx("주행계를 넣으세요.", "Enter the odometer."); return; }
+    if (!(qty > 0)) { m.textContent = tx("주유량을 넣으세요.", "Enter the fuel amount."); return; }
+    if (!(amt > 0)) { m.textContent = tx("금액을 넣으세요.", "Enter the amount paid."); return; }
+    if (v.lo && odo < v.lo && !confirm(tx("주행계가 지난 기록(" + v.lo + ")보다 작습니다. 그대로 보낼까요?", "The odometer is lower than the last record (" + v.lo + "). Send anyway?"))) return;
+    if (!F.photo && !F.hadPhoto && !confirm(tx("영수증 사진이 없습니다. 사진 없이 보낼까요? (담당자가 따로 영수증을 받아야 합니다)", "No receipt photo. Send without it? (The manager will need the paper receipt.)"))) return;
+    var rec = { car: v.id, plate: v.plate, d: d, odo: odo, qty: qty, amt: amt, pay: $("fPay").value, ph: !!(F.photo || F.hadPhoto), mk: F.photo ? F.masked : !!(F.editing && MINE.inb[F.editing] && MINE.inb[F.editing].mk), at: Date.now(), n: me.name };
+    if (ppu) rec.ppu = ppu;
+    if ($("fStn").value.trim()) rec.stn = $("fStn").value.trim().slice(0, 60);
+    if ($("fMemo").value.trim()) rec.memo = $("fMemo").value.trim().slice(0, 200);
+    $("sendBtn").disabled = true; m.className = "msg"; m.textContent = tx("보내는 중…", "Sending…");
+    try {
+      if (F.photo) await db("PUT", "/ph/" + me.uid + "/" + F.eid, F.photo);       // 사진 먼저 — 기록만 있고 사진이 없는 때가 생기지 않게
+      await db("PUT", "/in/" + me.uid + "/" + F.eid, rec);
+      save("fuel.pay", rec.pay);
+      F.photo = "";
+      home(tx("보냈습니다. 담당자가 확인하면 상태가 바뀝니다.", "Sent. The status changes when the manager checks it."));
+    } catch (e) { m.className = "msg err"; m.textContent = e.message; }
+    $("sendBtn").disabled = false;
+  };
+
+  /* ---------- 영수증 사진: 찍기 → 가리기 → 다시 그려 줄이기 ---------- */
+  var ED = { img: null, rot: 0, boxes: [], drag: null, scale: 1 };
+  $("photoBtn").onclick = function () { $("fFile").value = ""; $("fFile").click(); };
+  $("reMaskBtn").onclick = function () { if (ED.img) openEditor(); };
+  $("fFile").onchange = function () {
+    var f = $("fFile").files && $("fFile").files[0]; if (!f) return;
+    var url = URL.createObjectURL(f), img = new Image();
+    img.onload = function () { ED = { img: img, rot: 0, boxes: [], drag: null, scale: 1, url: url }; openEditor(); };
+    img.onerror = function () { $("formMsg").textContent = tx("사진을 읽지 못했습니다.", "Could not read the photo."); };
+    img.src = url;
+  };
+  function dims() { var w = ED.img.naturalWidth, h = ED.img.naturalHeight; return ED.rot % 2 ? { w: h, h: w } : { w: w, h: h }; }
+  function draw(c, scale, final) {
+    var d = dims(), g = c.getContext("2d");
+    c.width = Math.round(d.w * scale); c.height = Math.round(d.h * scale);
+    g.save(); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height);
+    g.translate(c.width / 2, c.height / 2); g.rotate(ED.rot * Math.PI / 2);
+    var iw = ED.img.naturalWidth * scale, ih = ED.img.naturalHeight * scale;
+    g.drawImage(ED.img, -iw / 2, -ih / 2, iw, ih); g.restore();
+    g.fillStyle = "#000";
+    ED.boxes.concat(ED.drag && !final ? [ED.drag] : []).forEach(function (b) {
+      var x = Math.min(b.x0, b.x1), y = Math.min(b.y0, b.y1);
+      g.fillRect(x * c.width, y * c.height, Math.abs(b.x1 - b.x0) * c.width, Math.abs(b.y1 - b.y0) * c.height);
+    });
+  }
+  function openEditor() {
+    $("edWrap").hidden = false; document.body.style.overflow = "hidden";
+    var st = $("edStage"), d = dims();
+    ED.scale = Math.min(1, (st.clientWidth || 360) / d.w, (st.clientHeight || 560) / d.h) * (window.devicePixelRatio > 1 ? 2 : 1);
+    draw($("edCanvas"), ED.scale);
+    $("edDone").focus();
+  }
+  function closeEditor() { $("edWrap").hidden = true; document.body.style.overflow = ""; }
+  function pt(ev) { var r = $("edCanvas").getBoundingClientRect(); return { x: Math.max(0, Math.min(1, (ev.clientX - r.left) / r.width)), y: Math.max(0, Math.min(1, (ev.clientY - r.top) / r.height)) }; }
+  $("edCanvas").addEventListener("pointerdown", function (ev) { ev.preventDefault(); $("edCanvas").setPointerCapture(ev.pointerId); var p = pt(ev); ED.drag = { x0: p.x, y0: p.y, x1: p.x, y1: p.y }; });
+  $("edCanvas").addEventListener("pointermove", function (ev) { if (!ED.drag) return; var p = pt(ev); ED.drag.x1 = p.x; ED.drag.y1 = p.y; draw($("edCanvas"), ED.scale); });
+  function endDrag() { if (!ED.drag) return; var b = ED.drag; ED.drag = null; if (Math.abs(b.x1 - b.x0) > 0.01 && Math.abs(b.y1 - b.y0) > 0.005) ED.boxes.push(b); draw($("edCanvas"), ED.scale); }
+  $("edCanvas").addEventListener("pointerup", endDrag); $("edCanvas").addEventListener("pointercancel", endDrag);
+  $("edUndo").onclick = function () { ED.boxes.pop(); draw($("edCanvas"), ED.scale); };
+  $("edClear").onclick = function () { ED.boxes = []; draw($("edCanvas"), ED.scale); };
+  $("edRot").onclick = function () {                                    // 돌리면 가린 상자도 같이 돌림
+    ED.boxes = ED.boxes.map(function (b) { return { x0: 1 - b.y0, y0: b.x0, x1: 1 - b.y1, y1: b.x1 }; });
+    ED.rot = (ED.rot + 1) % 4; openEditor();
+  };
+  $("edCancel").onclick = closeEditor;
+  $("edDone").onclick = function () {
+    if (!ED.boxes.length && !confirm(tx("가린 곳이 없습니다. 카드번호 · 이름이 보이지 않는 영수증인가요? 그대로 쓸까요?", "Nothing is covered. Does the receipt show no card number or name? Use it as is?"))) return;
+    var d = dims(), side = 1400, s = Math.min(1, side / Math.max(d.w, d.h)), c = document.createElement("canvas"), q = 0.72, out = "";
+    for (var i = 0; i < 6; i++) {                                         // 350KB 안쪽이 될 때까지 줄임
+      draw(c, s, true); out = c.toDataURL("image/jpeg", q);
+      if (out.length * 0.75 < 350 * 1024) break;
+      if (q > 0.5) q -= 0.1; else s *= 0.8;
+    }
+    if (!/^data:image\/jpeg;base64,/.test(out)) { alert(tx("이 브라우저는 사진을 줄일 수 없습니다.", "This browser cannot shrink the photo.")); return; }
+    F.photo = out; F.masked = ED.boxes.length > 0;
+    $("photoPrev").src = out; $("photoPrev").hidden = false; $("photoPrev").alt = tx("가린 영수증", "Covered receipt");
+    $("photoState").textContent = (F.masked ? tx("가린 곳 " + ED.boxes.length + "개 · ", ED.boxes.length + " covered · ") : tx("가리지 않음 · ", "Not covered · ")) + Math.round(out.length * 0.75 / 1024) + " KB";
+    $("reMaskBtn").classList.remove("hidden");
+    closeEditor(); texts();
+  };
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !$("edWrap").hidden) closeEditor(); });
+
+  /* ---------- 시작 ---------- */
+  async function start() {
+    texts();
+    if (!CFG || !CFG.apiKey || !DB) { $("noLink").hidden = false; $("noLinkMsg").textContent = tx("config.js 를 읽지 못했습니다 (회의실 예약과 같은 폴더의 config.js 가 필요합니다).", "Could not read config.js (it must sit in the parent folder, as for room booking)."); return; }
+    if (T0) {
+      try { await link(T0); } catch (e) { show(); $("noLinkMsg").textContent = e.message; return; }
+    }
+    if (!(auth && me && (!me.until || Date.now() < me.until))) { lost(); show(); return; }
+    home();
+  }
+  start();
+})();
+</script>
+</body>
+</html>
