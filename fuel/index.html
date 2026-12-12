@@ -140,7 +140,7 @@
 
 <script src="../config.js"></script>
 <script>
-/* 차량 유류대 입력 (휴대폰 화면) 0.1.0 — Logicwon Workspace 1.114.0 (결정 194) 과 짝.
+/* 차량 유류대 입력 (휴대폰 화면) 0.1.1 — Logicwon Workspace 1.114.0 (결정 194) · 1.116.0 (결정 196, 결제 구분 기본값) 과 짝.
    저장소는 회의실 예약과 같은 Firebase (config.js 의 MR_CONFIG). 자료 모양 (/fuel 아래)
      cfg                    {v: JSON 글자}   담당자 화면(Workspace)이 올리는 차량 대장 · 설정 (모두 읽기, 담당자만 쓰기)
      in/<uid>/<eid>         주유 기록 한 건 (본인만 쓰고 읽음, 담당자는 읽고 지움)
@@ -149,7 +149,7 @@
    Workspace 가 가져가면 in · ph 는 바로 지워집니다. Firebase SDK 없이 fetch 만 씀. */
 (function () {
   "use strict";
-  var VER = "0.1.0";
+  var VER = "0.1.1";
   var CFG = window.MR_CONFIG || null;
   var DB = CFG ? String(CFG.databaseURL || "").replace(/\/+$/, "") : "";
   var AUTH_URL = (CFG && CFG.authURL) || "https://identitytoolkit.googleapis.com/v1";
@@ -385,9 +385,11 @@
     $("fDate").value = rec ? rec.d : today(); $("fDate").max = today();
     $("fOdo").value = rec ? rec.odo : ""; $("fQty").value = rec ? rec.qty : ""; $("fPpu").value = rec && rec.ppu ? rec.ppu : ""; $("fAmt").value = rec ? rec.amt : "";
     $("fStn").value = rec ? rec.stn || "" : ""; $("fMemo").value = rec ? rec.memo || "" : "";
-    var pays = (C && C.pays) || ["주유카드", "법인카드", "개인카드", "현금"], sel = $("fPay"); sel.textContent = "";
-    pays.forEach(function (p) { var o = document.createElement("option"); o.value = o.textContent = p; sel.appendChild(o); });
+    var pays = (C && C.pays) || ["회사 마일리지 카드", "개인 카드"], sel = $("fPay"); sel.textContent = "";
+    var PAY_EN = { "회사 마일리지 카드": "Company card", "개인 카드": "Personal card" };   // 0.1.1: 값은 한글 그대로, 영어 화면에서만
+    pays.forEach(function (p) { var o = document.createElement("option"); o.value = p; o.textContent = lang === "en" && PAY_EN[p] ? PAY_EN[p] : p; sel.appendChild(o); });
     sel.value = rec ? rec.pay : (load("fuel.pay") || pays[0]);
+    if (!sel.value) sel.value = pays[0];   // 지난번 고른 값이 설정에서 빠졌을 때
     $("photoPrev").hidden = true; $("photoPrev").removeAttribute("src"); $("reMaskBtn").classList.add("hidden");
     $("photoState").textContent = F.hadPhoto ? tx("올려 둔 사진이 있습니다. 바꾸려면 다시 찍으세요.", "A photo is already uploaded. Retake to replace it.") : "";
     $("formMsg").textContent = "";
